@@ -28,11 +28,14 @@ class MerchantOrderRequestTest extends TestCase
         $this->assertEquals($expectedJson, $actualJson);
     }
 
-    public function testExceptionIsThrownForInvalidProperty()
+    public function testUnknownPropertyIsIgnored()
     {
-        $this->expectException('InvalidArgumentException');
+        $merchantOrder = MerchantOrder::createFrom([
+            'merchantOrderId' => 'test',
+            'merchanOrderId' => 'ignored',
+        ]);
 
-        MerchantOrder::createFrom(['merchanOrderId' => 'test']);
+        $this->assertSame('test', $merchantOrder->getMerchantOrderId());
     }
 
     public function testJsonEncodingAllFields()

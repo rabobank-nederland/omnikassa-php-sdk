@@ -409,6 +409,19 @@ document.addEventListener('DOMContentLoaded', function() {
                             </div>
                         </div>
                     </div>
+                    {% if sandboxMode %}
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label for="captures">Captures</label>
+                                <textarea id="captures" name="captures" class="form-control" rows="2" placeholder="Leave empty to send []">{{ captures|default('') }}</textarea>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="cancellations">Cancellations</label>
+                                <textarea id="cancellations" name="cancellations" class="form-control" rows="2" placeholder="Leave empty to send []">{{ cancellations|default('') }}</textarea>
+                            </div>
+                        </div>
+                        <small>These test-only fields are included in the UAT request and may be rejected or ignored by the API.</small>
+                    {% endif %}
                 </div>
             </div>
         </div>

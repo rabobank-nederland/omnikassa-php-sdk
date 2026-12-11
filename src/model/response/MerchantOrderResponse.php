@@ -30,6 +30,7 @@ class MerchantOrderResponse
             return;
         }
         $mapper = new JsonMapper();
+        $mapper->bExceptionOnUndefinedProperty = false;
         $mapper->map(json_decode($json), $this);
     }
 

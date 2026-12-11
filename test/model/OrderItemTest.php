@@ -2,7 +2,6 @@
 
 namespace nl\rabobank\gict\payments_savings\omnikassa_sdk\model;
 
-use InvalidArgumentException;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\test\model\OrderItemBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -22,11 +21,14 @@ class OrderItemTest extends TestCase
         $this->assertEquals(VatCategory::LOW, $orderItem->getVatCategory());
     }
 
-    public function testExceptionIsThrownForInvalidProperty()
+    public function testUnknownPropertyIsIgnored()
     {
-        $this->expectException(InvalidArgumentException::class);
+        $orderItem = OrderItem::createFrom([
+            'name' => 'Name',
+            'ID' => 'ignored',
+        ]);
 
-        OrderItem::createFrom(['ID' => 'test']);
+        $this->assertSame('Name', $orderItem->getName());
     }
 
     public function testJsonSerialize()

@@ -7,7 +7,7 @@ use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\CustomerInformation;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\Money;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\OrderItem;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\PaymentBrandMetaData;
-use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\request\MerchantOrder;
+use OmniKassa\ExampleIntegration\Model\ManualCheckoutOrder;
 use OmniKassa\ExampleIntegration\Service\Service\Contract\OmniKassaClientInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -19,11 +19,13 @@ class ManualCheckoutController extends AbstractController
 {
     private OmniKassaClientInterface $omniKassaClient;
     private string $merchantReturnUrl;
+    private bool $sandboxMode;
 
-    public function __construct(OmniKassaClientInterface $omniKassaClient, string $merchantReturnUrl)
+    public function __construct(OmniKassaClientInterface $omniKassaClient, string $merchantReturnUrl, bool $sandboxMode)
     {
         $this->omniKassaClient = $omniKassaClient;
         $this->merchantReturnUrl = $merchantReturnUrl;
+        $this->sandboxMode = $sandboxMode;
     }
 
     #[Route('/manual-checkout', name: 'manual_checkout', methods: ['GET'])]
@@ -35,6 +37,32 @@ class ManualCheckoutController extends AbstractController
     #[Route('/manual-checkout/process', name: 'manual_checkout_process', methods: ['POST'])]
     public function processManualCheckout(Request $request): Response
     {
+        $hasTestTransactionFields = $request->request->has('captures') || $request->request->has('cancellations');
+        if ($hasTestTransactionFields && false === $this->sandboxMode) {
+            return new Response('Test transaction fields can only be sent in sandbox mode.', Response::HTTP_BAD_REQUEST);
+        }
+
+        $captures = [];
+        $cancellations = [];
+        if ($hasTestTransactionFields) {
+            $capturesInput = $request->request->get('captures', '');
+            $cancellationsInput = $request->request->get('cancellations', '');
+            if (!is_string($capturesInput) || !is_string($cancellationsInput)) {
+                return new Response('Captures and cancellations must be entered as JSON arrays.', Response::HTTP_BAD_REQUEST);
+            }
+
+            try {
+                $captures = $this->parseTestArrayField('captures', $capturesInput);
+                $cancellations = $this->parseTestArrayField('cancellations', $cancellationsInput);
+            } catch (\InvalidArgumentException $exception) {
+                return $this->renderManualCheckoutForm([
+                    'error' => $exception->getMessage(),
+                    'captures' => $capturesInput,
+                    'cancellations' => $cancellationsInput,
+                ] + $request->request->all());
+            }
+        }
+
         $customer = new CustomerInformation(
             $request->request->get('email'),
             $request->request->get('dateOfBirth'),
@@ -158,7 +186,7 @@ class ManualCheckoutController extends AbstractController
 
         $brandMetaData = PaymentBrandMetaData::createFrom($brandMetaDataArray);
 
-        $merchantOrder = new MerchantOrder(
+        $merchantOrder = new ManualCheckoutOrder(
             bin2hex(random_bytes(8)),
             'Manual checkout order',
             $items,
@@ -178,6 +206,9 @@ class ManualCheckoutController extends AbstractController
             $shippingCostMoney,
             $shopperBankStatementReference
         );
+        if ($hasTestTransactionFields) {
+            $merchantOrder->setTestTransactionFields($captures, $cancellations);
+        }
 
         try {
             $result = $this->omniKassaClient->announceOrder($merchantOrder);
@@ -195,6 +226,7 @@ class ManualCheckoutController extends AbstractController
                 'error' => 'Unable to process manual checkout: '.$e->getMessage(),
                 'paymentBrands' => $paymentBrands,
                 'idealIssuers' => $idealIssuers,
+                'sandboxMode' => $this->sandboxMode,
                 // Preserve form data for user corrections
             ] + $request->request->all());
         }
@@ -202,9 +234,29 @@ class ManualCheckoutController extends AbstractController
 
     private function renderManualCheckoutForm(array $data = []): Response
     {
+        $data['sandboxMode'] = $this->sandboxMode;
         $data['paymentBrands'] = $data['paymentBrands'] ?? $this->omniKassaClient->getAllPaymentBrands();
         $data['idealIssuers'] = $data['idealIssuers'] ?? $this->omniKassaClient->getAllIdealIssuers();
 
         return $this->render('home/manual_checkout.html.twig', $data);
+    }
+
+    private function parseTestArrayField(string $field, string $input): array
+    {
+        if ('' === trim($input)) {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode($input, false, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw new \InvalidArgumentException($field.' must be a valid JSON array or left empty.', 0, $exception);
+        }
+
+        if (!is_array($decoded)) {
+            throw new \InvalidArgumentException($field.' must be a JSON array or left empty.');
+        }
+
+        return json_decode($input, true, 512, JSON_THROW_ON_ERROR);
     }
 }

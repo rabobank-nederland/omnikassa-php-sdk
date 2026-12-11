@@ -3,7 +3,6 @@
 namespace nl\rabobank\gict\payments_savings\omnikassa_sdk\model;
 
 use DateTimeImmutable;
-use InvalidArgumentException;
 
 final class Transaction
 {
@@ -67,17 +66,13 @@ final class Transaction
 
         $transaction = new self();
         foreach ($data as $key => $value) {
-            if (false === property_exists($transaction, $key)) {
-                $properties = implode(', ', array_keys(get_object_vars($transaction)));
-                throw new InvalidArgumentException("Invalid property {$key} supplied. Valid properties for Transaction are: {$properties}");
+            if (property_exists($transaction, $key)) {
+                if (array_key_exists($key, $typedProperties)) {
+                    $transaction->$key = $typedProperties[$key];
+                } else {
+                    $transaction->$key = $value;
+                }
             }
-
-            if (array_key_exists($key, $typedProperties)) {
-                $transaction->$key = $typedProperties[$key];
-                continue;
-            }
-
-            $transaction->$key = $value;
         }
 
         return $transaction;

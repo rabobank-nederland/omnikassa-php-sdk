@@ -39,6 +39,8 @@ final class OrderDetailsBuilder
                         ],
                         'createdAt' => '2025-06-30T10:00:00Z',
                         'lastUpdatedAt' => '2025-06-30T11:00:00Z',
+                        'captures' => [],
+                        'cancellations' => [],
                     ],
                 ],
             ],

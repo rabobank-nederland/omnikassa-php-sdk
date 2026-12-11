@@ -3,7 +3,6 @@
 namespace nl\rabobank\gict\payments_savings\omnikassa_sdk\model\request;
 
 use Exception;
-use InvalidArgumentException;
 use JsonSerializable;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\Address;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\CustomerInformation;
@@ -129,9 +128,6 @@ class MerchantOrder implements JsonSerializable
         foreach ($data as $key => $value) {
             if (property_exists($merchantOrder, $key)) {
                 $merchantOrder->$key = $data[(string) $key];
-            } else {
-                $properties = implode(', ', array_keys(get_object_vars($merchantOrder)));
-                throw new InvalidArgumentException("Invalid property {$key} supplied. Valid properties for MerchantOrder are: {$properties}");
             }
         }
 
