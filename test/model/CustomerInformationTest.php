@@ -2,7 +2,6 @@
 
 namespace nl\rabobank\gict\payments_savings\omnikassa_sdk\test\model;
 
-use InvalidArgumentException;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\CustomerInformation;
 use PHPUnit\Framework\TestCase;
 
@@ -19,11 +18,14 @@ class CustomerInformationTest extends TestCase
         $this->assertEquals('0204971111', $customerInformation->getTelephoneNumber());
     }
 
-    public function testExceptionIsThrownForInvalidProperty()
+    public function testUnknownPropertyIsIgnored()
     {
-        $this->expectException(InvalidArgumentException::class);
+        $customerInformation = CustomerInformation::createFrom([
+            'emailAddress' => 'jan.van.veen@gmail.com',
+            'emailAdress' => 'ignored',
+        ]);
 
-        CustomerInformation::createFrom(['emailAdress' => 'test']);
+        $this->assertSame('jan.van.veen@gmail.com', $customerInformation->getEmailAddress());
     }
 
     public function testJsonSerialize()

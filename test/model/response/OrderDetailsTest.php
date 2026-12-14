@@ -29,4 +29,20 @@ final class OrderDetailsTest extends TestCase
         $this->assertInstanceOf(DateTimeImmutable::class, $response->transactions[0]->getLastUpdatedAt());
         $this->assertEquals('2025-06-30T10:00:00+00:00', $response->transactions[0]->getCreatedAt()->format('c'));
     }
+
+    public function testIgnoresUnrecognizedTransactionFields()
+    {
+        $data = json_decode(OrderDetailsBuilder::newInstanceAsJson(), true, 512, JSON_THROW_ON_ERROR);
+        $transactionData = $data['order']['transactions'][0];
+
+        $this->assertSame([], $transactionData['captures']);
+        $this->assertSame([], $transactionData['cancellations']);
+
+        $response = new OrderDetails(json_encode($data, JSON_THROW_ON_ERROR));
+        $transaction = $response->transactions[0];
+
+        $this->assertSame('txn789', $transaction->getId());
+        $this->assertArrayNotHasKey('captures', get_object_vars($transaction));
+        $this->assertArrayNotHasKey('cancellations', get_object_vars($transaction));
+    }
 }

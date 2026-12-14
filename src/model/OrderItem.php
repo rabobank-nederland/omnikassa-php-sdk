@@ -2,7 +2,6 @@
 
 namespace nl\rabobank\gict\payments_savings\omnikassa_sdk\model;
 
-use InvalidArgumentException;
 use JsonSerializable;
 
 /**
@@ -55,9 +54,6 @@ class OrderItem implements JsonSerializable
         foreach ($data as $key => $value) {
             if (property_exists($orderItem, $key)) {
                 $orderItem->$key = $data[(string) $key];
-            } else {
-                $properties = implode(', ', array_keys(get_object_vars($orderItem)));
-                throw new InvalidArgumentException("Invalid property {$key} supplied. Valid properties for OrderItem are: {$properties}");
             }
         }
 

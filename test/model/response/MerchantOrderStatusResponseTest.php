@@ -5,6 +5,7 @@ namespace nl\rabobank\gict\payments_savings\omnikassa_sdk\model\response;
 use ErrorException;
 use JsonMapper_Exception;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\Money;
+use nl\rabobank\gict\payments_savings\omnikassa_sdk\model\signing\SigningKey;
 use nl\rabobank\gict\payments_savings\omnikassa_sdk\test\model\response\MerchantOrderStatusResponseBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -30,6 +31,17 @@ class MerchantOrderStatusResponseTest extends TestCase
 
         $this->assertTrue($response->isMoreOrderResultsAvailable());
         $this->assertEquals($expectedOrderResults, $response->getOrderResults());
+    }
+
+    public function testUnknownResponseFieldsAreIgnored()
+    {
+        $data = json_decode(MerchantOrderStatusResponseBuilder::newInstanceAsJson(), true);
+        $data['unknownResponseField'] = 'ignored';
+        $data['orderResults'][0]['unknownOrderResultField'] = 'ignored';
+
+        $response = new MerchantOrderStatusResponse(json_encode($data), new SigningKey('secret'));
+
+        $this->assertTrue($response->isMoreOrderResultsAvailable());
     }
 
     /**

@@ -2,7 +2,6 @@
 
 namespace nl\rabobank\gict\payments_savings\omnikassa_sdk\model;
 
-use InvalidArgumentException;
 use JsonSerializable;
 
 /**
@@ -63,9 +62,6 @@ class Address implements JsonSerializable
         foreach ($data as $key => $value) {
             if (property_exists($address, $key)) {
                 $address->$key = $data[(string) $key];
-            } else {
-                $properties = implode(', ', array_keys(get_object_vars($address)));
-                throw new InvalidArgumentException("Invalid property {$key} supplied. Valid properties for Address are: {$properties}");
             }
         }
 
