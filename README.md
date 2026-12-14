@@ -10,6 +10,9 @@ Detailed developer documentation on how to use the PHP SDK as well as contact in
 
 ## Release notes
 
+### Version 1.18.4
+* Fixed the models to ignore unknown properties when deserializing the API responses. This prevents errors when the API adds new fields to the responses.
+
 ### Version 1.18.3
 * Fixed a bug where Request-ID was ignored for refund requests. The value passed to Endpoint::initiateRefundTransaction() is now forwarded to the refund API and reused on retries.
 * Improved idempotency for refund operations and prevents duplicate processing after a timeout.
